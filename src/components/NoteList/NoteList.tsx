@@ -1,18 +1,28 @@
 import type { MouseEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { deleteNote } from '../../services/noteService'
 import type { Note } from '../../types/note'
 import css from './NoteList.module.css'
 
 interface NoteListProps {
   notes: Note[]
-  onDelete: (noteId: string) => void
 }
 
-function NoteList({ notes, onDelete }: NoteListProps) {
+function NoteList({ notes }: NoteListProps) {
+  const queryClient = useQueryClient()
+
+  const deleteNoteMutation = useMutation({
+    mutationFn: deleteNote,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['notes'] })
+    },
+  })
+
   const handleDeleteClick = (event: MouseEvent<HTMLButtonElement>): void => {
     const noteId = event.currentTarget.dataset.noteid
 
     if (noteId) {
-      onDelete(noteId)
+      deleteNoteMutation.mutate(noteId)
     }
   }
 

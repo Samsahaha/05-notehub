@@ -1,9 +1,13 @@
-import ReactPaginate from 'react-paginate'
+import type { ComponentType } from 'react'
+import ReactPaginateModule from 'react-paginate'
+import type { ReactPaginateProps } from 'react-paginate'
 import css from './Pagination.module.css'
 
-interface ReactPaginateChangeEvent {
-  selected: number
-}
+type ModuleWithDefault<T> = { default: T }
+
+const ReactPaginate = (
+  ReactPaginateModule as unknown as ModuleWithDefault<ComponentType<ReactPaginateProps>>
+).default
 
 interface PaginationProps {
   pageCount: number
@@ -12,7 +16,7 @@ interface PaginationProps {
 }
 
 function Pagination({ pageCount, currentPage, onPageChange }: PaginationProps) {
-  const handlePageChange = ({ selected }: ReactPaginateChangeEvent): void => {
+  const handlePageChange = ({ selected }: { selected: number }): void => {
     onPageChange(selected + 1)
   }
 

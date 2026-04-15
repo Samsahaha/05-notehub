@@ -1,30 +1,18 @@
 import { useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDebouncedCallback } from 'use-debounce'
 import Modal from '../Modal/Modal'
 import NoteForm from '../NoteForm/NoteForm'
 import NoteList from '../NoteList/NoteList'
 import Pagination from '../Pagination/Pagination'
 import SearchBox from '../SearchBox/SearchBox'
-import {
-  createNote,
-  deleteNote,
-  fetchNotes,
-} from '../../services/noteService'
-import type { CreateNotePayload } from '../../services/noteService'
+import { fetchNotes } from '../../services/noteService'
 import css from './App.module.css'
 
 const PER_PAGE = 12
 
 function App() {
-  const queryClient = useQueryClient()
-
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [searchInput, setSearchInput] = useState<string>('')
   const [searchValue, setSearchValue] = useState<string>('')
@@ -51,37 +39,10 @@ function App() {
   const totalPages = data?.totalPages ?? 1
   const effectiveCurrentPage = Math.min(currentPage, totalPages)
 
-  const deleteNoteMutation = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      if (notes.length === 1 && currentPage > 1) {
-        setCurrentPage((prevPage) => prevPage - 1)
-      }
-      queryClient.invalidateQueries({ queryKey: ['notes'] })
-    },
-  })
-
-  const createNoteMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] })
-      setIsModalOpen(false)
-      setCurrentPage(1)
-    },
-  })
-
   const handleSearchChange = (event: ChangeEvent<HTMLInputElement>): void => {
     const nextValue = event.target.value
     setSearchInput(nextValue)
     debouncedSearch(nextValue)
-  }
-
-  const handleNoteDelete = (noteId: string): void => {
-    deleteNoteMutation.mutate(noteId)
-  }
-
-  const handleCreateNote = async (values: CreateNotePayload): Promise<void> => {
-    await createNoteMutation.mutateAsync(values)
   }
 
   const headerStatusText = useMemo(() => {
@@ -114,13 +75,17 @@ function App() {
       {headerStatusText && <p className={css.status}>{headerStatusText}</p>}
       {isLoading && <p className={css.status}>Loading notes...</p>}
       {isError && <p className={css.status}>Error: {(error as Error).message}</p>}
-      {!isLoading && !isError && notes.length > 0 && (
-        <NoteList notes={notes} onDelete={handleNoteDelete} />
-      )}
+      {!isLoading && !isError && notes.length > 0 && <NoteList notes={notes} />}
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm onCancel={() => setIsModalOpen(false)} onSubmit={handleCreateNote} />
+          <NoteForm
+            onCancel={() => setIsModalOpen(false)}
+            onSuccess={() => {
+              setIsModalOpen(false)
+              setCurrentPage(1)
+            }}
+          />
         </Modal>
       )}
     </div>

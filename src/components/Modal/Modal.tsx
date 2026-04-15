@@ -10,6 +10,9 @@ interface ModalProps {
 
 function Modal({ children, onClose }: ModalProps) {
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         onClose()
@@ -17,7 +20,10 @@ function Modal({ children, onClose }: ModalProps) {
     }
 
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
   }, [onClose])
 
   const handleBackdropClick = (event: MouseEvent<HTMLDivElement>): void => {
